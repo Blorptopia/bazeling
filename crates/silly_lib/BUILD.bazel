@@ -1,0 +1,33 @@
+load("@rules_rust//rust:defs.bzl", "rust_library", "rust_test")
+load("//:bazel/locations.bzl", "get_crate_target_name")
+load("@crates//:defs.bzl", "all_crate_deps")
+
+# Config
+CRATE_NAME = "silly_lib"
+WORKSPACE_DEPS = []
+WORKSPACE_PROC_MACRO_DEPS = []
+
+# The crate itself
+WORKSPACE_DEP_TARGETS = [get_crate_target_name(package_name) for package_name in WORKSPACE_DEPS]
+WORKSPACE_PROC_MACRO_DEP_TARGETS = [get_crate_target_name(package_name) for package_name in WORKSPACE_PROC_MACRO_DEPS]
+
+rust_library(
+	name = CRATE_NAME,
+	srcs = glob(["src/**/*.rs"]),
+	deps = all_crate_deps(normal = True) + WORKSPACE_DEP_TARGETS,
+    proc_macro_deps = all_crate_deps(proc_macro = True) + WORKSPACE_PROC_MACRO_DEP_TARGETS,
+	visibility = ["//visibility:public"]
+)
+rust_test(
+	name = "unit_tests",
+	crate = CRATE_NAME,
+	size = "small",
+    deps = all_crate_deps(
+		normal = True,
+        normal_dev = True,
+    ),
+    proc_macro_deps = all_crate_deps(
+		proc_macro = True,
+        proc_macro_dev = True,
+    ),
+)

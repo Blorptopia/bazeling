@@ -1,0 +1,36 @@
+module(name = "bazeling")
+
+# Config
+RUST_VERSION = "1.92.0"
+RUST_EDITION = "2024"
+
+# Deps
+bazel_dep(name = "rules_img", version = "0.3.4")
+bazel_dep(name = "rules_rust", version = "0.69.0")
+
+
+# rules_img
+pull = use_repo_rule("@rules_img//img:pull.bzl", "pull")
+
+pull(
+    name = "distroless-cc-debian13",
+    digest = "sha256:5c21e542a03a94d9598ddf9a985c790fd574171610c1b87d464a294b305bca2a",
+    registry = "gcr.io",
+    repository = "distroless/cc-debian13",
+    tag = "nonroot",
+)
+
+# rules_rust
+rust = use_extension("@rules_rust//rust:extensions.bzl", "rust")
+rust.toolchain(
+    edition = RUST_EDITION,
+    versions = [ RUST_VERSION ],
+)
+
+crate = use_extension("@rules_rust//crate_universe:extension.bzl", "crate")
+crate.from_cargo(
+    name = "crates",
+    cargo_lockfile = "//:Cargo.lock",
+    manifests = ["//:Cargo.toml"],
+)
+use_repo(crate, "crates")

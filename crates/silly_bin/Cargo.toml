@@ -1,0 +1,7 @@
+[package]
+name = "silly_bin"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+silly_lib = { version = "0.1.0", path = "../silly_lib" }

@@ -1,0 +1,61 @@
+load("@rules_rust//rust:defs.bzl", "rust_binary", "rust_test")
+load("//:bazel/locations.bzl", "get_crate_target_name")
+load("@crates//:defs.bzl", "all_crate_deps")
+load("@rules_img//img:layer.bzl", "image_layer")
+load("@rules_img//img:image.bzl", "image_manifest")
+load("@rules_img//img:push.bzl", "image_push")
+
+# Config
+CRATE_NAME = "silly_bin"
+WORKSPACE_DEPS = [
+	"silly_lib"
+]
+WORKSPACE_PROC_MACRO_DEPS = []
+
+# The crate itself
+WORKSPACE_DEP_TARGETS = [get_crate_target_name(package_name) for package_name in WORKSPACE_DEPS]
+WORKSPACE_PROC_MACRO_DEP_TARGETS = [get_crate_target_name(package_name) for package_name in WORKSPACE_PROC_MACRO_DEPS]
+
+rust_binary(
+	name = CRATE_NAME,
+	srcs = glob(["src/**/*.rs"]),
+	deps = all_crate_deps(normal = True) + WORKSPACE_DEP_TARGETS,
+    proc_macro_deps = all_crate_deps(proc_macro = True) + WORKSPACE_PROC_MACRO_DEP_TARGETS,
+)
+rust_test(
+	name = "unit_tests",
+	crate = CRATE_NAME,
+	size = "small",
+    deps = all_crate_deps(
+		normal = True,
+        normal_dev = True,
+    ),
+    proc_macro_deps = all_crate_deps(
+		proc_macro = True,
+        proc_macro_dev = True,
+    ),
+)
+
+# OCI image
+image_layer(
+	name = "app-layer",
+	srcs = {
+		"/bin/silly-bin": CRATE_NAME
+	}
+)
+image_manifest(
+	name = "oci-image",
+	base = "@distroless-cc-debian13",
+	layers = [
+		":app-layer"
+	],
+	entrypoint = ["/bin/silly-bin"]
+)
+image_push(
+	name = "push-oci-image",
+	image = "oci-image",
+	registry = "ghcr.io",
+	repository = "blorptopia/bazeling-demo-silly-bin",
+	tag = "latest",
+	visibility = ["//visibility:public"]
+)
